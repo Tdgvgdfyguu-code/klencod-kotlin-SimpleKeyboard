@@ -29,21 +29,17 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
     private val colorKey = Color.parseColor("#262626")
     private val colorText = Color.parseColor("#E6B85C")
     private val colorActive = Color.parseColor("#E6B85C")
-    private val colorShortcut = Color.parseColor("#34c759") // لون أخضر للاختصارات
+    private val colorShortcut = Color.parseColor("#34c759") 
 
     private data class K(val display: String, val qwerty: String = "")
 
-    // الحروف الإنجليزية التي تدعم اختصارات Ctrl
     private val ctrlShortcutKeys = setOf("a", "c", "v", "x", "z", "y", "f", "s")
-    
-    // الحروف العربية التي تدعم الاختصارات
     private val arabicShortcutKeys = setOf("ن", "ل", "ق", "ح", "ت", "ر", "ه", "ع", "ش")
 
     private var popupWindow: PopupWindow? = null
 
-    // مصفوفة الحروف العربية (تمت إضافة صف الأسهم في الأعلى)
     private val arabicRows: List<List<K>> = listOf(
-        listOf(K("◀"), K("ARROW_SPACE"), K("▶")), // صف الأسهم
+        listOf(K("◀"), K("ARROW_SPACE"), K("▶")),
         listOf(K("1"), K("2"), K("3"), K("4"), K("5"), K("6"), K("7"), K("8"), K("9"), K("0")),
         listOf(K("ض","q"), K("ص","w"), K("ث","e"), K("ق","r"), K("ف","t"), K("غ","y"), K("ع","u"), K("ه","i"), K("خ","o"), K("ح","p"), K("ج","[")),
         listOf(K("ش","a"), K("س","s"), K("ي","d"), K("ب","f"), K("ل","g"), K("ا","h"), K("ت","j"), K("ن","k"), K("م","l"), K("ك",";"), K("ط","'")),
@@ -51,9 +47,8 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
         listOf(K("SHIFT"), K("CTRL"), K("،"), K("SPACE"), K("."), K("ENTER"))
     )
 
-    // مصفوفة الحروف الإنجليزية
     private val englishRows: List<List<K>> = listOf(
-        listOf(K("◀"), K("ARROW_SPACE"), K("▶")), // صف الأسهم
+        listOf(K("◀"), K("ARROW_SPACE"), K("▶")),
         listOf(K("1"), K("2"), K("3"), K("4"), K("5"), K("6"), K("7"), K("8"), K("9"), K("0")),
         listOf(K("q","q"), K("w","w"), K("e","e"), K("r","r"), K("t","t"), K("y","y"), K("u","u"), K("i","i"), K("o","o"), K("p","p")),
         listOf(K("a","a"), K("s","s"), K("d","d"), K("f","f"), K("g","g"), K("h","h"), K("j","j"), K("k","k"), K("l","l")),
@@ -120,17 +115,12 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
             root.addView(topBar)
         }
 
-        // إزالة شرط الانتقال للإنجليزية عند تفعيل الاختصار
         val rows = if (isArabic) arabicRows else englishRows
 
         for ((index, row) in rows.withIndex()) {
             val rowView = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                val weight = when(index) {
-                    0 -> 0.6f // صف الأسهم
-                    1 -> 0.8f // صف الأرقام
-                    else -> 1f
-                }
+                val weight = if (index == 0) 0.6f else if (index == 1) 0.8f else 1f
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, weight)
             }
             for (key in row) rowView.addView(createButton(key))
@@ -152,6 +142,7 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
         return root
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     private fun createButton(key: K): Button {
         val isGreenShortcut = (isCtrl && isArabic && key.display in arabicShortcutKeys) ||
                               (isCtrl && !isArabic && key.qwerty in ctrlShortcutKeys)
@@ -174,12 +165,11 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
             tag = key
             setOnClickListener(this@SimpleKeyboardService)
             
-            // إضافة مستمع اللمس لإظهار النافذة المكبرة
             setOnTouchListener { v, event ->
                 when (event.action) {
                     MotionEvent.ACTION_DOWN -> {
                         if (key.display != "ARROW_SPACE" && key.display != "SPACE" && key.display.isNotEmpty()) {
-                            showPopup(v, text.toString())
+                            showPopup(v, (v as Button).text.toString())
                         }
                         false
                     }
@@ -200,13 +190,13 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
     private fun showPopup(view: View, text: String) {
         if (popupWindow == null) {
             val tv = TextView(this).apply {
-                setTextColor(colorBg) // لون داكن للنص
+                setTextColor(colorBg) 
                 textSize = 36f
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
                 setPadding(30, 30, 30, 30)
                 val bg = GradientDrawable()
-                bg.setColor(colorText) // خلفية ذهبية
+                bg.setColor(colorText) 
                 bg.cornerRadius = 25f
                 background = bg
             }
@@ -215,13 +205,12 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
                 isFocusable = false
             }
         }
-        val tv = popupWindow?.contentView as TextView
+        val tv = popupWindow?.contentView as? TextView ?: return
         tv.text = text
 
         val location = IntArray(2)
         view.getLocationInWindow(location)
         
-        // حساب الموقع ليظهر فوق الزر
         val x = location[0]
         val y = location[1] - view.height - 10
         
@@ -266,13 +255,13 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
         v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
         val key = v.tag as K
         
-        // معالجة أسهم التنقل
         if (key.display == "◀") {
             val ic = currentInputConnection
             if (isCtrl) {
+                val now = System.currentTimeMillis()
                 val meta = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON
-                ic?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, 0, meta))
-                ic?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_LEFT, 0, meta))
+                ic?.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, 0, meta))
+                ic?.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_LEFT, 0, meta))
             } else {
                 ic?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT))
                 ic?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_LEFT))
@@ -282,9 +271,10 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
         if (key.display == "▶") {
             val ic = currentInputConnection
             if (isCtrl) {
+                val now = System.currentTimeMillis()
                 val meta = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON
-                ic?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT, 0, meta))
-                ic?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_RIGHT, 0, meta))
+                ic?.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT, 0, meta))
+                ic?.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_RIGHT, 0, meta))
             } else {
                 ic?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT))
                 ic?.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_RIGHT))
@@ -333,14 +323,14 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
 
     private fun handleArabicShortcut(char: String) {
         when (char) {
-            "ن" -> sendCtrlKey(KeyEvent.KEYCODE_C) // نسخ
-            "ل" -> sendCtrlKey(KeyEvent.KEYCODE_V) // لصق
-            "ق" -> sendCtrlKey(KeyEvent.KEYCODE_X) // قص
-            "ح" -> sendCtrlKey(KeyEvent.KEYCODE_S) // حفظ
-            "ت" -> sendCtrlKey(KeyEvent.KEYCODE_A) // تحديد الكل
-            "ر" -> sendCtrlKey(KeyEvent.KEYCODE_Z) // تراجع
-            "ه" -> sendCtrlKey(KeyEvent.KEYCODE_Y) // تراجع عن التراجع
-            "ع" -> duplicateLine() // نسخ السطر
+            "ن" -> sendCtrlKey(KeyEvent.KEYCODE_C)
+            "ل" -> sendCtrlKey(KeyEvent.KEYCODE_V)
+            "ق" -> sendCtrlKey(KeyEvent.KEYCODE_X)
+            "ح" -> sendCtrlKey(KeyEvent.KEYCODE_S)
+            "ت" -> sendCtrlKey(KeyEvent.KEYCODE_A)
+            "ر" -> sendCtrlKey(KeyEvent.KEYCODE_Z)
+            "ه" -> sendCtrlKey(KeyEvent.KEYCODE_Y)
+            "ع" -> duplicateLine()
             "ش" -> Toast.makeText(this, "تم حفظ الاختصار الجديد بنجاح", Toast.LENGTH_SHORT).show()
         }
     }
@@ -394,7 +384,6 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
 
     private fun toggleFloatingMode() {
         isFloating = !isFloating
-        val wm = getSystemService(WINDOW_SERVICE) as WindowManager
         val params = window?.window?.attributes ?: return
         if (isFloating) {
             params.gravity = Gravity.TOP or Gravity.START
