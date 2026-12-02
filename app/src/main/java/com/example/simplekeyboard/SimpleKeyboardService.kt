@@ -23,16 +23,18 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
     private var isCtrl = false
     private var isFloating = false 
 
-    private val colorBg = Color.parseColor("#181818") // لون خلفية الكيبورد
-    private val colorKey = Color.parseColor("#262626") // لون الزر
-    private val colorText = Color.parseColor("#E6B85C") // لون الخط الذهبي
+    private val colorBg = Color.parseColor("#181818")
+    private val colorKey = Color.parseColor("#262626")
+    private val colorText = Color.parseColor("#E6B85C")
     private val colorActive = Color.parseColor("#E6B85C") // لون التفعيل (شفت/كنترول)
+    private val colorShortcut = Color.parseColor("#34c759") // لون أخضر للحروف المختصرة
 
     private data class K(val display: String, val qwerty: String = "")
 
+    // الحروف التي تدعم اختصارات Ctrl
     private val ctrlShortcutKeys = setOf("a", "c", "v", "x", "z", "y", "f", "s")
 
-    // مصفوفة الحروف العربية (مطابقة للصورة)
+    // مصفوفة الحروف العربية
     private val arabicRows: List<List<K>> = listOf(
         listOf(K("1"), K("2"), K("3"), K("4"), K("5"), K("6"), K("7"), K("8"), K("9"), K("0")),
         listOf(K("ض","q"), K("ص","w"), K("ث","e"), K("ق","r"), K("ف","t"), K("غ","y"), K("ع","u"), K("ه","i"), K("خ","o"), K("ح","p"), K("ج","[")),
@@ -41,12 +43,12 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
         listOf(K("SHIFT"), K("CTRL"), K("،"), K("SPACE"), K("."), K("ENTER"))
     )
 
-    // مصفوفة الحروف الإنجليزية (مطابقة للصورة)
+    // مصفوفة الحروف الإنجليزية (تم إصلاح ربط الحروف بالاختصارات هنا)
     private val englishRows: List<List<K>> = listOf(
         listOf(K("1"), K("2"), K("3"), K("4"), K("5"), K("6"), K("7"), K("8"), K("9"), K("0")),
-        listOf(K("q"), K("w"), K("e"), K("r"), K("t"), K("y"), K("u"), K("i"), K("o"), K("p")),
-        listOf(K("a"), K("s"), K("d"), K("f"), K("g"), K("h"), K("j"), K("k"), K("l")),
-        listOf(K("SHIFT"), K("z"), K("x"), K("c"), K("v"), K("b"), K("n"), K("m"), K("⌫")),
+        listOf(K("q","q"), K("w","w"), K("e","e"), K("r","r"), K("t","t"), K("y","y"), K("u","u"), K("i","i"), K("o","o"), K("p","p")),
+        listOf(K("a","a"), K("s","s"), K("d","d"), K("f","f"), K("g","g"), K("h","h"), K("j","j"), K("k","k"), K("l","l")),
+        listOf(K("SHIFT"), K("z","z"), K("x","x"), K("c","c"), K("v","v"), K("b","b"), K("n","n"), K("m","m"), K("⌫")),
         listOf(K("CTRL"), K("AR/EN"), K(","), K("SPACE"), K("."), K("ENTER"))
     )
 
@@ -58,7 +60,6 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
             setPadding(6, 6, 6, 6)
         }
 
-        // شريط السحب للوضع العائم
         if (isFloating) {
             val topBar = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -110,12 +111,12 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
             root.addView(topBar)
         }
 
+        // إذا كان Ctrl مفعل، نعرض الإنجليزية دائماً لكي يرى المستخدم الحروف المختصرة
         val rows = if (isCtrl) englishRows else if (isArabic) arabicRows else englishRows
 
         for ((index, row) in rows.withIndex()) {
             val rowView = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                // الصف الأول (الأرقام) يكون أنحف قليلاً
                 val weight = if (index == 0) 0.8f else 1f
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, weight)
             }
@@ -123,7 +124,6 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
             root.addView(rowView)
         }
 
-        // إضافة زر عائم أسفل الكيبورد (إذا لم يكن عائماً)
         if (!isFloating) {
             val floatToggle = TextView(this).apply {
                 text = "↗️ تحويل إلى نافذة عائمة"
@@ -141,8 +141,8 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
 
     private fun createButton(key: K): Button {
         val bgDrawable = GradientDrawable().apply {
-            setColor(if (isKeyActive(key)) colorActive else colorKey)
-            cornerRadius = 15f // حواف دائرية
+            setColor(if (isKeyActive(key)) colorActive else if (isCtrl && key.qwerty in ctrlShortcutKeys) colorShortcut else colorKey)
+            cornerRadius = 15f
         }
 
         return Button(this).apply {
@@ -153,23 +153,23 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
             isAllCaps = false
             setPadding(0, 0, 0, 0)
             background = bgDrawable
-            setTextColor(if (isKeyActive(key)) colorBg else colorText)
+            setTextColor(if (isKeyActive(key)) colorBg else if (isCtrl && key.qwerty in ctrlShortcutKeys) Color.WHITE else colorText)
             typeface = Typeface.DEFAULT
             tag = key
             setOnClickListener(this@SimpleKeyboardService)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, weightFor(key)).apply {
-                setMargins(4, 4, 4, 4) // مسافات بين الأزرار
+                setMargins(4, 4, 4, 4)
             }
         }
     }
 
     private fun isKeyActive(key: K): Boolean {
         val d = key.display
-        return (d == "CTRL" && isCtrl) || (d == "SHIFT" && isShift) || (isCtrl && key.qwerty in ctrlShortcutKeys)
+        return (d == "CTRL" && isCtrl) || (d == "SHIFT" && isShift)
     }
 
     private fun labelFor(key: K): String = when (key.display) {
-        "SHIFT" -> if (isShift) "⇧" else "⇧"
+        "SHIFT" -> "⇧"
         "CTRL" -> if (isCtrl) "Ctrl ✓" else "Ctrl"
         "AR/EN" -> if (isArabic) "EN" else "ع"
         "SPACE" -> ""
@@ -188,9 +188,18 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
         v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
         val key = v.tag as K
         when (key.display) {
-            "SHIFT" -> { isShift = !isShift; refresh() }
-            "CTRL" -> { isCtrl = !isCtrl; if (isCtrl) isShift = false; refresh() }
-            "AR/EN" -> { isArabic = !isArabic; isShift = false; isCtrl = false; refresh() }
+            "SHIFT" -> {
+                if (isCtrl) isCtrl = false else isShift = !isShift
+                refresh()
+            }
+            "CTRL" -> {
+                isCtrl = !isCtrl
+                if (isCtrl) isShift = false
+                refresh()
+            }
+            "AR/EN" -> {
+                isArabic = !isArabic; isShift = false; isCtrl = false; refresh()
+            }
             "SPACE" -> { commit(" "); resetCtrl() }
             "BACK", "⌫" -> {
                 if (isCtrl) { sendCtrlKey(KeyEvent.KEYCODE_DEL); resetCtrl() }
@@ -202,6 +211,7 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
             }
             else -> {
                 if (isCtrl) {
+                    // تنفيذ الاختصار
                     handleCtrlLetter(key.qwerty)
                     resetCtrl()
                 } else {
@@ -214,10 +224,15 @@ class SimpleKeyboardService : InputMethodService(), View.OnClickListener {
     }
 
     private fun handleCtrlLetter(qwerty: String) {
-        val keyCode = when (qwerty) {
-            "a" -> KeyEvent.KEYCODE_A; "c" -> KeyEvent.KEYCODE_C; "v" -> KeyEvent.KEYCODE_V
-            "x" -> KeyEvent.KEYCODE_X; "z" -> KeyEvent.KEYCODE_Z; "y" -> KeyEvent.KEYCODE_Y
-            "s" -> KeyEvent.KEYCODE_S; "f" -> KeyEvent.KEYCODE_F
+        val keyCode = when (qwerty.lowercase()) {
+            "a" -> KeyEvent.KEYCODE_A  // تحديد الكل
+            "c" -> KeyEvent.KEYCODE_C  // نسخ
+            "v" -> KeyEvent.KEYCODE_V  // لصق
+            "x" -> KeyEvent.KEYCODE_X  // قص
+            "z" -> KeyEvent.KEYCODE_Z  // تراجع
+            "y" -> KeyEvent.KEYCODE_Y  // إعادة
+            "s" -> KeyEvent.KEYCODE_S  // حفظ
+            "f" -> KeyEvent.KEYCODE_F  // بحث
             else -> return
         }
         sendCtrlKey(keyCode)
